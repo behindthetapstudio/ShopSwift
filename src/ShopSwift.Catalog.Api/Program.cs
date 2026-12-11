@@ -12,10 +12,25 @@ if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_
     builder.Services.AddOpenTelemetry().UseAzureMonitor();
 
 var cs = builder.Configuration.GetConnectionString("Catalog") ?? "Data Source=catalog.db";
-builder.Services.AddDbContext<CatalogDb>(o =>
+if (cs.StartsWith("Host="))
 {
-    if (cs.StartsWith("Host=")) o.UseNpgsql(cs); else o.UseSqlite(cs);
-});
+    // Episode 17: in Azure there is no password. The managed identity gets a short-lived Entra token,
+    // and Npgsql uses it as the password, refreshing it before it expires.
+    var dsb = new Npgsql.NpgsqlDataSourceBuilder(cs);
+    if (!cs.Contains("Password=", StringComparison.OrdinalIgnoreCase))
+    {
+        var credential = new Azure.Identity.DefaultAzureCredential();
+        dsb.UsePeriodicPasswordProvider(async (_, ct) =>
+            (await credential.GetTokenAsync(new Azure.Core.TokenRequestContext(["https://ossrdbms-aad.database.windows.net/.default"]), ct)).Token,
+            TimeSpan.FromMinutes(50), TimeSpan.FromSeconds(5));
+    }
+    var dataSource = dsb.Build();
+    builder.Services.AddDbContext<CatalogDb>(o => o.UseNpgsql(dataSource));
+}
+else
+{
+    builder.Services.AddDbContext<CatalogDb>(o => o.UseSqlite(cs));
+}
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<ProductSearch>();   // Episode 14
 

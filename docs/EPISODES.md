@@ -36,8 +36,12 @@ anything with no free option runs locally in Docker and is marked **local-only**
 deleted-within-the-hour demo covered by the free account credit. Azure Managed Redis has no free tier, so the cache runs as a
 local Redis container (**local-only**). SMS needs a paid phone number, so Communication Services covers email only.
 
-## Shorts (2 per episode, 32 total)
-Each episode yields a 30–60 second "Azure in 60 Seconds" Short on its main service, plus one "mistake juniors make" Short.
+## Episode 17: the finale
+A full walkthrough of the finished store, then the whole system deployed to Azure end to end with one command:
+`./scripts/deploy-all.sh` (and `./scripts/deploy-all.sh cleanup` to delete it all).
 
-## Voice budget
-~13,000 characters per detailed episode + ~1,200 per Short ≈ 250,000 characters for ShopSwift.
+## Shorts
+"Azure in 60 Seconds" #11–#26: one or two Shorts per episode on its main idea.
+
+## Voice
+Narration uses the channel's local voice, so there is no character budget.
