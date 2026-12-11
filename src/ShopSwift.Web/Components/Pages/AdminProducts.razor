@@ -1,5 +1,5 @@
 @page "/admin/products"
-@inject IDbContextFactory<ShopDb> DbFactory
+@inject CatalogClient Catalog
 @inject ImageService Images
 
 <PageTitle>Admin · products</PageTitle>
@@ -27,16 +27,12 @@ else
 @if (message is not null) { <p class="note">@message</p> }
 
 @code {
-    private List<Product>? products;
+    private List<ProductDto>? products;
     private string? message;
 
     protected override async Task OnInitializedAsync() => await Load();
 
-    private async Task Load()
-    {
-        await using var db = await DbFactory.CreateDbContextAsync();
-        products = await db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync();
-    }
+    private async Task Load() => products = await Catalog.GetProductsAsync();
 
     private async Task Upload(int productId, InputFileChangeEventArgs e)
     {
@@ -45,13 +41,10 @@ else
             var file = e.File;
             await using var stream = file.OpenReadStream(2 * 1024 * 1024);
             var url = await Images.UploadAsync(productId, stream, file.ContentType, file.Size);
-            await using var db = await DbFactory.CreateDbContextAsync();
-            var product = await db.Products.FindAsync(productId);
-            product!.ImageUrl = url;
-            await db.SaveChangesAsync();
-            message = $"Saved photo for {product.Name}.";
+            await Catalog.SetImageAsync(productId, url);
+            message = "Photo saved.";
             await Load();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException) { message = ex.Message; }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or HttpRequestException) { message = ex.Message; }
     }
 }

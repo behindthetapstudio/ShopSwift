@@ -1,5 +1,5 @@
 @page "/"
-@inject IDbContextFactory<ShopDb> DbFactory
+@inject CatalogClient Catalog
 @inject Microsoft.FeatureManagement.IFeatureManager Features
 
 <PageTitle>ShopSwift</PageTitle>
@@ -18,10 +18,7 @@
     }
 </div>
 
-@if (products is null)
-{
-    <p>Loading…</p>
-}
+@if (products is null) { <p>Loading…</p> }
 else
 {
     <div class="grid">
@@ -38,17 +35,15 @@ else
 }
 
 @code {
-    private List<Product>? products;
+    private List<ProductDto>? products;
     private List<string> categories = [];
     private string? category;
-
     private bool festive;
 
     protected override async Task OnInitializedAsync()
     {
         festive = await Features.IsEnabledAsync("FestiveSale");
-        await using var db = await DbFactory.CreateDbContextAsync();
-        products = await db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync();
+        products = await Catalog.GetProductsAsync();
         categories = products.Select(p => p.Category).Distinct().Order().ToList();
     }
 }

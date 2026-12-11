@@ -1,6 +1,6 @@
 @page "/orders"
 @attribute [Authorize]
-@inject OrderService Orders
+@inject OrdersClient Orders
 @inject AuthenticationStateProvider Auth
 
 <PageTitle>My orders · ShopSwift</PageTitle>
@@ -22,7 +22,7 @@ else
 }
 
 @code {
-    private List<Order>? orders;
+    private List<OrderDto>? orders;
     protected override async Task OnInitializedAsync()
     {
         var user = (await Auth.GetAuthenticationStateAsync()).User;

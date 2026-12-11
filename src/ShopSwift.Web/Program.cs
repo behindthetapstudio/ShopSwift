@@ -58,8 +58,11 @@ builder.Services.AddSingleton(sp =>
         : new Azure.Storage.Blobs.BlobServiceClient(cfg["Storage:ConnectionString"] ?? "UseDevelopmentStorage=true");
 });
 builder.Services.AddSingleton<ImageService>();
-builder.Services.AddScoped<CartService>();
-builder.Services.AddScoped<OrderService>();
+// Episode 8: products and orders now live in their own services.
+builder.Services.AddHttpClient<CatalogClient>(c => c.BaseAddress = new Uri(builder.Configuration["Services:Catalog"] ?? "http://localhost:5201"));
+builder.Services.AddHttpClient<OrdersClient>(c => c.BaseAddress = new Uri(builder.Configuration["Services:Orders"] ?? "http://localhost:5202"));
+builder.Services.AddScoped<ICartStore, CartService>();
+builder.Services.AddScoped<CheckoutService>();
 builder.Services.AddScoped<CartIdProvider>();
 
 // Episode 6: customer sign-in with Microsoft Entra External ID (free for the first 50,000 monthly users).
@@ -89,8 +92,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ShopDb>();
-    db.Database.EnsureCreated();   // creates the tables on first run (SQLite file or Azure SQL database)
-    SeedData.EnsureSeeded(db);
+    db.Database.EnsureCreated();   // the web app's own database now holds only carts
 }
 
 if (!app.Environment.IsDevelopment())
@@ -107,15 +109,6 @@ app.UseAntiforgery();
 if (authEnabled) app.MapControllers();   // /MicrosoftIdentity/Account/SignIn and SignOut
 app.MapStaticAssets();
 
-// A tiny public API. Later the Catalog service takes it over (Episode 8).
-var api = app.MapGroup("/api");
-api.MapGet("/products", async (ShopDb db, string? category) =>
-    await db.Products.AsNoTracking()
-        .Where(p => category == null || p.Category == category)
-        .OrderBy(p => p.Name)
-        .ToListAsync());
-api.MapGet("/products/{id:int}", async (int id, ShopDb db) =>
-    await db.Products.FindAsync(id) is { } p ? Results.Ok(p) : Results.NotFound());
 
 app.MapHealthChecks("/health");
 app.MapGet("/api/info", (IConfiguration c, IWebHostEnvironment env) => new

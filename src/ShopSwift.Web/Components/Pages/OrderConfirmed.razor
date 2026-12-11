@@ -1,5 +1,5 @@
 @page "/order/{Id:int}"
-@inject OrderService Orders
+@inject OrdersClient Orders
 
 <PageTitle>Order placed · ShopSwift</PageTitle>
 
@@ -10,7 +10,7 @@
 else
 {
     <h1>Thank you, @order.CustomerName!</h1>
-    <p>Order <strong>#@order.Id</strong> is @order.Status.ToString().ToLowerInvariant().</p>
+    <p>Order <strong>#@order.Id</strong> is @order.Status.ToLowerInvariant().</p>
     <ul>
         @foreach (var l in order.Lines) { <li>@l.Quantity × @l.ProductName — ₹@((l.UnitPrice * l.Quantity).ToString("N0"))</li> }
     </ul>
@@ -20,6 +20,6 @@ else
 
 @code {
     [Parameter] public int Id { get; set; }
-    private Order? order;
+    private OrderDto? order;
     protected override async Task OnParametersSetAsync() => order = await Orders.GetAsync(Id);
 }

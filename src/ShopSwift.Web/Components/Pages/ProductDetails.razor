@@ -1,12 +1,9 @@
 @page "/product/{Id:int}"
-@inject IDbContextFactory<ShopDb> DbFactory
-@inject CartService Cart
+@inject CatalogClient Catalog
+@inject ICartStore Cart
 @inject CartIdProvider CartId
 
-@if (product is null)
-{
-    <p>Loading…</p>
-}
+@if (product is null) { <p>Loading…</p> }
 else
 {
     <PageTitle>@product.Name · ShopSwift</PageTitle>
@@ -26,25 +23,14 @@ else
 
 @code {
     [Parameter] public int Id { get; set; }
-    private Product? product;
+    private ProductDto? product;
     private string? message;
 
-    protected override async Task OnParametersSetAsync()
-    {
-        await using var db = await DbFactory.CreateDbContextAsync();
-        product = await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == Id);
-    }
+    protected override async Task OnParametersSetAsync() => product = await Catalog.GetProductAsync(Id);
 
     private async Task AddToCart()
     {
-        try
-        {
-            await Cart.AddAsync(await CartId.GetAsync(), Id);
-            message = "Added to your cart.";
-        }
-        catch (InvalidOperationException ex)
-        {
-            message = ex.Message;
-        }
+        try { await Cart.AddAsync(await CartId.GetAsync(), Id); message = "Added to your cart."; }
+        catch (InvalidOperationException ex) { message = ex.Message; }
     }
 }

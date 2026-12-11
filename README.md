@@ -6,9 +6,18 @@ Project 1 of the free Azure course on the **Behind the Tap** YouTube channel.
 - Episode guide: [docs/EPISODES.md](docs/EPISODES.md)
 - Each episode has a git tag (`s01` … `s16`) so you can check out exactly what was built.
 
-## Run it (Episode 1)
+## Run it
+
+Episodes 1–7 (one app):
 ```bash
-cd src/ShopSwift.Web
-dotnet run
+git checkout s07
+cd src/ShopSwift.Web && dotnet run          # http://localhost:5100
 ```
-Open http://localhost:5100. The store seeds 8 demo products into a local SQLite file.
+
+From Episode 8 (three apps, three terminals):
+```bash
+dotnet run --project src/ShopSwift.Catalog.Api    # http://localhost:5201
+dotnet run --project src/ShopSwift.Orders.Api     # http://localhost:5202
+dotnet run --project src/ShopSwift.Web            # http://localhost:5100
+```
+Everything runs on SQLite locally; `docker compose up` starts the emulators used from Episode 3 on.

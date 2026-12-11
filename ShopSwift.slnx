@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/ShopSwift.Contracts/ShopSwift.Contracts.csproj" />
+    <Project Path="src/ShopSwift.Catalog.Api/ShopSwift.Catalog.Api.csproj" />
+    <Project Path="src/ShopSwift.Orders.Api/ShopSwift.Orders.Api.csproj" />
     <Project Path="src/ShopSwift.Web/ShopSwift.Web.csproj" />
   </Folder>
 </Solution>
