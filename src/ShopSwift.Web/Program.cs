@@ -6,6 +6,14 @@ using ShopSwift.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Episode 4: secrets come from Key Vault. Every secret in the vault becomes a configuration value
+// ("Payments--ApiKey" in the vault = "Payments:ApiKey" in code). The app reads them with its managed identity,
+// so the only thing in app settings is the vault's address, which isn't secret.
+if (builder.Configuration["KeyVault:Uri"] is { Length: > 0 } vaultUri)
+{
+    builder.Configuration.AddAzureKeyVault(new Uri(vaultUri), new Azure.Identity.DefaultAzureCredential());
+}
+
 // Episode 1 used a SQLite file. Episode 2 adds Azure SQL Database: same code, different provider,
 // chosen by configuration. Locally you keep SQLite; in Azure the app setting Database__Provider = SqlServer.
 // A DbContextFactory lets pages create a short-lived DbContext per query. Blazor Server keeps one scope per
@@ -73,6 +81,8 @@ api.MapGet("/products/{id:int}", async (int id, ShopDb db) =>
 app.MapHealthChecks("/health");
 app.MapGet("/api/info", (IConfiguration c, IWebHostEnvironment env) => new
 {
+    // Never print a secret. We only say WHETHER the payment key arrived from Key Vault.
+    paymentKeyLoaded = !string.IsNullOrEmpty(c["Payments:ApiKey"]),
     app = "ShopSwift.Web",
     environment = env.EnvironmentName,
     database = provider,
