@@ -73,7 +73,10 @@ if (authEnabled)
 }
 else
 {
-    builder.Services.AddAuthentication();
+    // Sign-in not configured yet (Episodes 1-5, or running locally): a plain cookie scheme keeps
+    // [Authorize] pages working; they simply show "please sign in".
+    builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
+        .AddCookie(o => o.LoginPath = "/");
 }
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
