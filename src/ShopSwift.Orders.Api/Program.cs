@@ -98,7 +98,7 @@ public class ServiceBusOrderEvents(Azure.Messaging.ServiceBus.ServiceBusClient c
     public Task PublishAsync(OrderPlaced e) =>
         _sender.SendMessageAsync(new Azure.Messaging.ServiceBus.ServiceBusMessage(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(e))
         {
-            MessageId = $"order-{e.OrderId}",          // same id twice = duplicate the queue can drop
+            MessageId = $"order-{e.OrderId}",          // stable id: traceable, and Standard-tier queues can drop duplicates by it
             ContentType = "application/json",
             Subject = nameof(OrderPlaced)
         });
