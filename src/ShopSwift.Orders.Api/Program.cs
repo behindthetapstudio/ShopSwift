@@ -13,6 +13,18 @@ builder.Services.AddDbContext<OrdersDb>(o =>
 builder.Services.AddHttpClient("catalog", c =>
     c.BaseAddress = new Uri(builder.Configuration["Services:Catalog"] ?? "http://localhost:5201"));
 builder.Services.AddScoped<OrderPlacer>();
+
+// Episode 10: after saving an order we publish an OrderPlaced message to a Service Bus queue.
+// Whoever cares (emails, invoices, analytics) listens to the queue; Orders doesn't know or wait for them.
+builder.Services.AddSingleton<IOrderEvents>(sp =>
+{
+    var cfg = builder.Configuration;
+    if (cfg["ServiceBus:Namespace"] is { Length: > 0 } ns)          // Azure: managed identity
+        return new ServiceBusOrderEvents(new Azure.Messaging.ServiceBus.ServiceBusClient(ns, new Azure.Identity.DefaultAzureCredential()));
+    if (cfg["ServiceBus:ConnectionString"] is { Length: > 0 } conn)  // local Service Bus emulator
+        return new ServiceBusOrderEvents(new Azure.Messaging.ServiceBus.ServiceBusClient(conn));
+    return new LogOnlyOrderEvents(sp.GetRequiredService<ILogger<LogOnlyOrderEvents>>());
+});
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -39,7 +51,7 @@ app.MapGet("/customers/{customerId}/orders", async (string customerId, OrdersDb 
 
 app.Run();
 
-public class OrderPlacer(OrdersDb db, IHttpClientFactory http, ILogger<OrderPlacer> logger)
+public class OrderPlacer(OrdersDb db, IHttpClientFactory http, IOrderEvents events, ILogger<OrderPlacer> logger)
 {
     public async Task<(OrderDto? Order, string? Error)> PlaceAsync(PlaceOrderRequest r)
     {
@@ -70,7 +82,34 @@ public class OrderPlacer(OrdersDb db, IHttpClientFactory http, ILogger<OrderPlac
         // Episode 12 fixes that properly with a saga.
 
         logger.LogInformation("Order {OrderId} placed, total {Total}", order.Id, order.Total);
-        return (order.ToDto(), null);
+
+        var dto = order.ToDto();
+        await events.PublishAsync(new OrderPlaced(dto.Id, dto.CustomerName, dto.CustomerEmail, dto.Total, dto.CreatedAtUtc, dto.Lines));
+        return (dto, null);
+    }
+}
+
+public interface IOrderEvents { Task PublishAsync(OrderPlaced e); }
+
+public class ServiceBusOrderEvents(Azure.Messaging.ServiceBus.ServiceBusClient client) : IOrderEvents
+{
+    private readonly Azure.Messaging.ServiceBus.ServiceBusSender _sender = client.CreateSender("order-placed");
+
+    public Task PublishAsync(OrderPlaced e) =>
+        _sender.SendMessageAsync(new Azure.Messaging.ServiceBus.ServiceBusMessage(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(e))
+        {
+            MessageId = $"order-{e.OrderId}",          // same id twice = duplicate the queue can drop
+            ContentType = "application/json",
+            Subject = nameof(OrderPlaced)
+        });
+}
+
+public class LogOnlyOrderEvents(ILogger<LogOnlyOrderEvents> logger) : IOrderEvents
+{
+    public Task PublishAsync(OrderPlaced e)
+    {
+        logger.LogInformation("(no Service Bus configured) would publish OrderPlaced for order {OrderId}", e.OrderId);
+        return Task.CompletedTask;
     }
 }
 
