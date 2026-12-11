@@ -28,3 +28,4 @@ label { display:block; margin:12px 0; font-weight:600; }
 input, textarea { display:block; width:100%; max-width:480px; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
 .foot { text-align:center; color:var(--muted); padding:30px; font-size:13px; }
 #blazor-error-ui { display:none; position:fixed; bottom:0; left:0; right:0; background:#fef3c7; padding:10px 20px; }
+.banner { background:#fef3c7; border:1px solid #f59e0b; padding:12px 16px; border-radius:12px; font-weight:700; margin-bottom:16px; }

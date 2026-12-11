@@ -1,8 +1,13 @@
 @page "/"
 @inject IDbContextFactory<ShopDb> DbFactory
+@inject Microsoft.FeatureManagement.IFeatureManager Features
 
 <PageTitle>ShopSwift</PageTitle>
 
+@if (festive)
+{
+    <div class="banner">Festive sale is live: 10% off everything at checkout</div>
+}
 <h1>Today's picks</h1>
 
 <div class="filters">
@@ -37,8 +42,11 @@ else
     private List<string> categories = [];
     private string? category;
 
+    private bool festive;
+
     protected override async Task OnInitializedAsync()
     {
+        festive = await Features.IsEnabledAsync("FestiveSale");
         await using var db = await DbFactory.CreateDbContextAsync();
         products = await db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync();
         categories = products.Select(p => p.Category).Distinct().Order().ToList();

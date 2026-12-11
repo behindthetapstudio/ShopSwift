@@ -3,8 +3,22 @@ using ShopSwift.Web.Components;
 using ShopSwift.Web.Data;
 using ShopSwift.Web.Models;
 using ShopSwift.Web.Services;
+using Microsoft.FeatureManagement;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Episode 5: settings and feature flags from Azure App Configuration (free tier). Flags refresh every 30 s,
+// so we can switch the festive sale on and off without redeploying. Without App Configuration
+// the flags come from appsettings.json ("feature_management" section).
+if (builder.Configuration["AppConfig:Endpoint"] is { Length: > 0 } appConfigEndpoint)
+{
+    builder.Configuration.AddAzureAppConfiguration(o => o
+        .Connect(new Uri(appConfigEndpoint), new Azure.Identity.DefaultAzureCredential())
+        .Select("ShopSwift:*")
+        .UseFeatureFlags(f => f.SetRefreshInterval(TimeSpan.FromSeconds(30))));
+    builder.Services.AddAzureAppConfiguration();
+}
+builder.Services.AddFeatureManagement();
 
 // Episode 4: secrets come from Key Vault. Every secret in the vault becomes a configuration value
 // ("Payments--ApiKey" in the vault = "Payments:ApiKey" in code). The app reads them with its managed identity,
@@ -65,6 +79,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+if (builder.Configuration["AppConfig:Endpoint"] is { Length: > 0 }) app.UseAzureAppConfiguration();
 app.UseAntiforgery();
 app.MapStaticAssets();
 

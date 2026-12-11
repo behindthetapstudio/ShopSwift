@@ -7,7 +7,7 @@ namespace ShopSwift.Web.Services;
 // Placing an order touches three things at once: stock, the order, and the cart.
 // In the monolith one database transaction keeps them consistent.
 // In Episode 12 this becomes a saga across services, and you'll see why that's harder.
-public class OrderService(ShopDb db, CartService cart, ILogger<OrderService> logger)
+public class OrderService(ShopDb db, CartService cart, Microsoft.FeatureManagement.IFeatureManager features, ILogger<OrderService> logger)
 {
     public async Task<Order> PlaceOrderAsync(string cartId, CheckoutRequest request)
     {
@@ -27,6 +27,9 @@ public class OrderService(ShopDb db, CartService cart, ILogger<OrderService> log
             ShippingAddress = request.ShippingAddress.Trim()
         };
 
+        // Feature flag from App Configuration (Episode 5): 10% off while the festive sale is on.
+        var discount = await features.IsEnabledAsync("FestiveSale") ? 0.90m : 1.00m;
+
         foreach (var item in items)
         {
             var product = item.Product!;
@@ -38,7 +41,7 @@ public class OrderService(ShopDb db, CartService cart, ILogger<OrderService> log
             {
                 ProductId = product.Id,
                 ProductName = product.Name,
-                UnitPrice = product.Price,
+                UnitPrice = Math.Round(product.Price * discount, 2),
                 Quantity = item.Quantity
             });
         }
