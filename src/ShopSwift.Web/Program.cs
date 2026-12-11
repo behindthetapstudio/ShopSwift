@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 // chosen by configuration. Locally you keep SQLite; in Azure the app setting Database__Provider = SqlServer.
 // A DbContextFactory lets pages create a short-lived DbContext per query. Blazor Server keeps one scope per
 // browser tab for a long time, so a single shared DbContext there can be hit by two operations at once.
+// (AddDbContextFactory also registers ShopDb itself as scoped, which the cart and order services use.)
 var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
 var shopConnection = builder.Configuration.GetConnectionString("Shop") ?? "Data Source=shopswift.db";
 builder.Services.AddDbContextFactory<ShopDb>(o =>
@@ -21,7 +22,6 @@ builder.Services.AddDbContextFactory<ShopDb>(o =>
     else
         o.UseSqlite(shopConnection);
 });
-builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<ShopDb>>().CreateDbContext());
 
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
