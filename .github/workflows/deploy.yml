@@ -1,0 +1,39 @@
+name: Deploy ShopSwift (staging slot, then swap)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'src/ShopSwift.Web/**' ]
+
+permissions:
+  id-token: write      # OIDC login to Azure, no stored password (CloudStart Episode 6)
+  contents: read
+
+env:
+  RG: rg-shopswift-dev
+
+jobs:
+  deploy:
+    if: ${{ vars.AZURE_CLIENT_ID != '' && vars.SHOPSWIFT_APP != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet publish src/ShopSwift.Web -c Release -o publish
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # 1. Deploy to the staging slot: customers still use production.
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.SHOPSWIFT_APP }}
+          slot-name: staging
+          package: publish
+      # 2. Smoke-test staging before anyone sees it.
+      - run: curl --fail --retry 10 --retry-delay 6 "https://${{ vars.SHOPSWIFT_APP }}-staging.azurewebsites.net/health"
+      # 3. Swap: staging becomes production in seconds, already warmed up. Swap again to roll back.
+      - run: az webapp deployment slot swap -g $RG -n ${{ vars.SHOPSWIFT_APP }} --slot staging --target-slot production
