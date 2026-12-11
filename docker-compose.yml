@@ -7,3 +7,17 @@ services:
   cosmos:                          # Cosmos DB emulator (Episode 9) — Linux preview image
     image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview
     ports: ["8081:8081", "1234:1234"]
+  servicebus:                      # Service Bus emulator (Episode 10) — needs SQL Edge alongside it
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    ports: ["5672:5672"]
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: sqledge
+      MSSQL_SA_PASSWORD: "ShopSwift_Local_123"
+    volumes: ["./emulators/servicebus-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json"]
+    depends_on: [sqledge]
+  sqledge:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "ShopSwift_Local_123"

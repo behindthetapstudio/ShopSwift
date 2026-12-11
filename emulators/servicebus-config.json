@@ -1,0 +1,10 @@
+{
+  "UserConfig": {
+    "Namespaces": [
+      { "Name": "sbemulatorns",
+        "Queues": [ { "Name": "order-placed", "Properties": { "MaxDeliveryCount": 5, "LockDuration": "PT1M" } } ],
+        "Topics": [] }
+    ],
+    "Logging": { "Type": "File" }
+  }
+}

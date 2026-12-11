@@ -4,5 +4,6 @@
     <Project Path="src/ShopSwift.Catalog.Api/ShopSwift.Catalog.Api.csproj" />
     <Project Path="src/ShopSwift.Orders.Api/ShopSwift.Orders.Api.csproj" />
     <Project Path="src/ShopSwift.Web/ShopSwift.Web.csproj" />
+    <Project Path="src/ShopSwift.Notifications/ShopSwift.Notifications.csproj" />
   </Folder>
 </Solution>

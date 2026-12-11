@@ -8,3 +8,4 @@ obj/
 publish/
 *.zip
 appsettings.Local.json
+local.settings.json
