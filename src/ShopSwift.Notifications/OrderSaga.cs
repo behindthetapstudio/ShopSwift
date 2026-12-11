@@ -19,7 +19,7 @@ namespace ShopSwift.Notifications;
 //                      failed ──► release stock (undo) ──► mark Cancelled ──► email "sorry"
 //
 // Durable Functions saves the saga's progress after every step, so a crash or restart resumes where it stopped.
-public class OrderSaga(ILogger<OrderSaga> logger)
+public class OrderSaga(ILogger<OrderSaga> logger, IHttpClientFactory http, EmailClient? email = null)
 {
     // 1. Service Bus message → start one saga per order (instance id = order id, so duplicates don't start twice).
     [Function(nameof(StartOrderSaga))]
@@ -44,15 +44,15 @@ public class OrderSaga(ILogger<OrderSaga> logger)
         var paid = await ctx.CallActivityAsync<bool>(nameof(ChargePayment), order, retry);
         if (paid)
         {
-            await ctx.CallActivityAsync(nameof(SetStatus), (order.OrderId, "Paid"), retry);
-            await ctx.CallActivityAsync(nameof(SendEmail), (order, true), retry);
+            await ctx.CallActivityAsync(nameof(SetStatus), new StatusChange(order.OrderId, "Paid"), retry);
+            await ctx.CallActivityAsync(nameof(SendEmail), new EmailRequest(order, true), retry);
             return "Paid";
         }
 
         // Compensation: undo what already happened, in reverse order.
         await ctx.CallActivityAsync(nameof(ReleaseStock), order, retry);
-        await ctx.CallActivityAsync(nameof(SetStatus), (order.OrderId, "Cancelled"), retry);
-        await ctx.CallActivityAsync(nameof(SendEmail), (order, false), retry);
+        await ctx.CallActivityAsync(nameof(SetStatus), new StatusChange(order.OrderId, "Cancelled"), retry);
+        await ctx.CallActivityAsync(nameof(SendEmail), new EmailRequest(order, false), retry);
         return "Cancelled";
     }
 
@@ -66,19 +66,19 @@ public class OrderSaga(ILogger<OrderSaga> logger)
     }
 
     [Function(nameof(SetStatus))]
-    public async Task SetStatus([ActivityTrigger] (int OrderId, string Status) input, IHttpClientFactory http) =>
+    public async Task SetStatus([ActivityTrigger] StatusChange input) =>
         (await http.CreateClient("orders").PatchAsJsonAsync($"/orders/{input.OrderId}/status", new { status = input.Status }))
             .EnsureSuccessStatusCode();
 
     [Function(nameof(ReleaseStock))]
-    public async Task ReleaseStock([ActivityTrigger] OrderPlaced order, IHttpClientFactory http) =>
+    public async Task ReleaseStock([ActivityTrigger] OrderPlaced order) =>
         (await http.CreateClient("catalog").PostAsJsonAsync("/products/release",
             order.Lines.Select(l => new StockLine(l.ProductId, l.Quantity)).ToList())).EnsureSuccessStatusCode();
 
     [Function(nameof(SendEmail))]
-    public async Task SendEmail([ActivityTrigger] (OrderPlaced Order, bool Paid) input, EmailClient? email = null)
+    public async Task SendEmail([ActivityTrigger] EmailRequest input)
     {
-        var (o, paid) = input;
+        var (o, paid) = (input.Order, input.Paid);
         var subject = paid ? $"ShopSwift order #{o.OrderId} confirmed" : $"ShopSwift order #{o.OrderId} was cancelled";
         var lines = string.Join("", o.Lines.Select(l => $"<li>{l.Quantity} × {l.ProductName}</li>"));
         var html = paid
@@ -89,3 +89,7 @@ public class OrderSaga(ILogger<OrderSaga> logger)
         await email.SendAsync(WaitUntil.Started, Environment.GetEnvironmentVariable("Email__Sender")!, o.CustomerEmail, subject, html);
     }
 }
+
+// Activity inputs are serialized between steps, so they're records (named properties), not tuples.
+public record StatusChange(int OrderId, string Status);
+public record EmailRequest(OrderPlaced Order, bool Paid);
