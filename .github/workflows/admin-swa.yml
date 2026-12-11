@@ -1,0 +1,21 @@
+name: Deploy admin panel (Static Web Apps)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'src/admin/**' ]
+
+jobs:
+  deploy:
+    if: ${{ vars.APIM_GATEWAY != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "export const apiBase = '${{ vars.APIM_GATEWAY }}';" > src/admin/config.js
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.SWA_DEPLOYMENT_TOKEN }}   # the one secret SWA still needs
+          action: upload
+          app_location: src/admin
+          skip_app_build: true

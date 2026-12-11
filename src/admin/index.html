@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopSwift admin · stock</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    header { background: #0f172a; color: #fff; padding: 14px 24px; font-weight: 800; }
+    main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .low { color: #b91c1c; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>ShopSwift admin · stock levels</header>
+  <main>
+    <p id="status">Loading…</p>
+    <table hidden id="t"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th></tr></thead><tbody></tbody></table>
+  </main>
+  <script>
+    // Episode 15: a static admin page on Azure Static Web Apps (Free plan), reading stock through API Management.
+    // The gateway address is injected at deploy time into config.js.
+    import('./config.js').then(async ({ apiBase }) => {
+      const res = await fetch(`${apiBase}/catalog/products`);
+      const items = await res.json();
+      const body = document.querySelector('tbody');
+      for (const p of items) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${p.name}</td><td>${p.category}</td><td>₹${p.price.toLocaleString('en-IN')}</td>` +
+                       `<td class="${p.stock < 20 ? 'low' : ''}">${p.stock}${p.stock < 20 ? ' (reorder)' : ''}</td>`;
+        body.append(tr);
+      }
+      document.getElementById('status').textContent = `${items.length} products · low stock in red`;
+      document.getElementById('t').hidden = false;
+    }).catch(e => document.getElementById('status').textContent = 'Could not load stock: ' + e.message);
+  </script>
+</body>
+</html>
