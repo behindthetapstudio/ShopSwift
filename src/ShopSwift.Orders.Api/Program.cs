@@ -5,6 +5,11 @@ using ShopSwift.Contracts;
 // It talks to Catalog over HTTP to reserve stock, and never reads Catalog's tables.
 var builder = WebApplication.CreateBuilder(args);
 
+// Episode 16: one Application Insights resource sees every service. A request that goes
+// Web → Orders → Catalog shows up as ONE end-to-end trace (distributed tracing with OpenTelemetry).
+if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+    Azure.Monitor.OpenTelemetry.AspNetCore.OpenTelemetryBuilderExtensions.UseAzureMonitor(builder.Services.AddOpenTelemetry());
+
 var cs = builder.Configuration.GetConnectionString("Orders") ?? "Data Source=orders.db";
 builder.Services.AddDbContext<OrdersDb>(o =>
 {

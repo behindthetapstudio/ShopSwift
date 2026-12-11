@@ -1,0 +1,72 @@
+# Episode 16: ShopSwift on Kubernetes. Works on a local "kind" cluster and on AKS unchanged.
+# Images come from your Azure Container Registry (or a local registry for kind).
+apiVersion: v1
+kind: Namespace
+metadata: { name: shopswift }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: catalog, namespace: shopswift }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: catalog } }
+  template:
+    metadata: { labels: { app: catalog } }
+    spec:
+      containers:
+        - name: catalog
+          image: REGISTRY/shopswift-catalog:latest
+          ports: [ { containerPort: 8080 } ]
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 5 }
+          resources: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: catalog, namespace: shopswift }
+spec: { selector: { app: catalog }, ports: [ { port: 80, targetPort: 8080 } ] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: orders, namespace: shopswift }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: orders } }
+  template:
+    metadata: { labels: { app: orders } }
+    spec:
+      containers:
+        - name: orders
+          image: REGISTRY/shopswift-orders:latest
+          ports: [ { containerPort: 8080 } ]
+          env: [ { name: Services__Catalog, value: "http://catalog" } ]     # Kubernetes DNS: the Service name
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 5 }
+          resources: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: orders, namespace: shopswift }
+spec: { selector: { app: orders }, ports: [ { port: 80, targetPort: 8080 } ] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web, namespace: shopswift }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata: { labels: { app: web } }
+    spec:
+      containers:
+        - name: web
+          image: REGISTRY/shopswift-web:latest
+          ports: [ { containerPort: 8080 } ]
+          env:
+            - { name: Services__Catalog, value: "http://catalog" }
+            - { name: Services__Orders, value: "http://orders" }
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 5 }
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 384Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: web, namespace: shopswift }
+spec: { type: LoadBalancer, selector: { app: web }, ports: [ { port: 80, targetPort: 8080 } ], sessionAffinity: ClientIP }   # Blazor Server needs sticky sessions

@@ -9,6 +9,11 @@ using Microsoft.Identity.Web.UI;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Episode 16: one Application Insights resource sees every service. A request that goes
+// Web → Orders → Catalog shows up as ONE end-to-end trace (distributed tracing with OpenTelemetry).
+if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+    Azure.Monitor.OpenTelemetry.AspNetCore.OpenTelemetryBuilderExtensions.UseAzureMonitor(builder.Services.AddOpenTelemetry());
+
 // Episode 5: settings and feature flags from Azure App Configuration (free tier). Flags refresh every 30 s,
 // so we can switch the festive sale on and off without redeploying. Without App Configuration
 // the flags come from appsettings.json ("feature_management" section).
