@@ -6,9 +6,22 @@ using ShopSwift.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Episode 1: SQLite file. Episode 2 swaps this for Azure SQL Database with one line.
-builder.Services.AddDbContext<ShopDb>(o =>
-    o.UseSqlite(builder.Configuration.GetConnectionString("Shop") ?? "Data Source=shopswift.db"));
+// Episode 1 used a SQLite file. Episode 2 adds Azure SQL Database: same code, different provider,
+// chosen by configuration. Locally you keep SQLite; in Azure the app setting Database__Provider = SqlServer.
+// A DbContextFactory (not a single scoped DbContext) because Blazor Server keeps one scope per browser tab,
+// and two quick clicks would otherwise share one DbContext at the same time.
+var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
+var shopConnection = builder.Configuration.GetConnectionString("Shop") ?? "Data Source=shopswift.db";
+builder.Services.AddDbContextFactory<ShopDb>(o =>
+{
+    if (provider == "SqlServer")
+        // Passwordless: "Authentication=Active Directory Default" signs in with the app's managed identity
+        // in Azure, and with your own az login on your laptop. No password in any file.
+        o.UseSqlServer(shopConnection, sql => sql.EnableRetryOnFailure());
+    else
+        o.UseSqlite(shopConnection);
+});
+builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<ShopDb>>().CreateDbContext());
 
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
@@ -22,7 +35,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ShopDb>();
-    db.Database.EnsureCreated();   // replaced by EF Core migrations in Episode 2
+    db.Database.EnsureCreated();   // creates the tables on first run (SQLite file or Azure SQL database)
     SeedData.EnsureSeeded(db);
 }
 
@@ -47,6 +60,14 @@ api.MapGet("/products/{id:int}", async (int id, ShopDb db) =>
     await db.Products.FindAsync(id) is { } p ? Results.Ok(p) : Results.NotFound());
 
 app.MapHealthChecks("/health");
+app.MapGet("/api/info", (IConfiguration c, IWebHostEnvironment env) => new
+{
+    app = "ShopSwift.Web",
+    environment = env.EnvironmentName,
+    database = provider,
+    slot = c["WEBSITE_SLOT_NAME"] ?? "local",
+    server = Environment.MachineName
+});
 
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
