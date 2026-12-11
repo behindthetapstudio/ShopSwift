@@ -7,4 +7,4 @@ APP=app-shopswift-$SUB_SHORT
 az deployment group create -g $RG -f infra/webapp.bicep -p appName=$APP sku=S1 --query properties.outputs.url.value -o tsv
 az webapp config appsettings set -g $RG -n $APP --slot staging --slot-settings ASPNETCORE_ENVIRONMENT=Staging -o none
 echo "Swap:      az webapp deployment slot swap -g $RG -n $APP --slot staging --target-slot production"
-echo "Clean up:  az deployment group create -g $RG -f infra/webapp.bicep -p appName=$APP sku=F1   # back to free"
+echo "Clean up:  az webapp deployment slot delete -g $RG -n $APP --slot staging && az appservice plan update -g $RG -n plan-$APP --sku F1"
