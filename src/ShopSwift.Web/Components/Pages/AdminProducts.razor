@@ -1,0 +1,57 @@
+@page "/admin/products"
+@inject IDbContextFactory<ShopDb> DbFactory
+@inject ImageService Images
+
+<PageTitle>Admin · products</PageTitle>
+<h1>Products (admin)</h1>
+<p class="muted">Upload a photo for any product. It goes straight to Blob Storage.</p>
+
+@if (products is null) { <p>Loading…</p> }
+else
+{
+    <table class="lines">
+        <thead><tr><th>Photo</th><th>Name</th><th>Stock</th><th>Upload</th></tr></thead>
+        <tbody>
+        @foreach (var p in products)
+        {
+            <tr>
+                <td><img src="@p.ImageUrl" style="width:72px;border-radius:8px" /></td>
+                <td>@p.Name</td>
+                <td>@p.Stock</td>
+                <td><InputFile OnChange="e => Upload(p.Id, e)" accept="image/*" /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+@if (message is not null) { <p class="note">@message</p> }
+
+@code {
+    private List<Product>? products;
+    private string? message;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        products = await db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync();
+    }
+
+    private async Task Upload(int productId, InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+            await using var stream = file.OpenReadStream(2 * 1024 * 1024);
+            var url = await Images.UploadAsync(productId, stream, file.ContentType, file.Size);
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var product = await db.Products.FindAsync(productId);
+            product!.ImageUrl = url;
+            await db.SaveChangesAsync();
+            message = $"Saved photo for {product.Name}.";
+            await Load();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException) { message = ex.Message; }
+    }
+}

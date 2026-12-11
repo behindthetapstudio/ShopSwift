@@ -23,6 +23,17 @@ builder.Services.AddDbContextFactory<ShopDb>(o =>
         o.UseSqlite(shopConnection);
 });
 
+// Episode 3: product images live in Blob Storage. Locally: Azurite (the storage emulator) with its well-known
+// development connection string. In Azure: the account URL + the app's managed identity, no keys.
+builder.Services.AddSingleton(sp =>
+{
+    var cfg = builder.Configuration;
+    var url = cfg["Storage:BlobUrl"];
+    return url is { Length: > 0 }
+        ? new Azure.Storage.Blobs.BlobServiceClient(new Uri(url), new Azure.Identity.DefaultAzureCredential())
+        : new Azure.Storage.Blobs.BlobServiceClient(cfg["Storage:ConnectionString"] ?? "UseDevelopmentStorage=true");
+});
+builder.Services.AddSingleton<ImageService>();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<CartIdProvider>();

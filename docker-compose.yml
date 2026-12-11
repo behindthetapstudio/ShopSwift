@@ -1,0 +1,6 @@
+# Local stand-ins for Azure services, so every episode can be followed without an Azure account.
+services:
+  azurite:                         # Blob Storage emulator (Episode 3)
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite-blob --blobHost 0.0.0.0 --loose
+    ports: ["10000:10000"]
