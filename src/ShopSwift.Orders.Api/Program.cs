@@ -44,6 +44,18 @@ app.MapGet("/orders/{id:int}", async (int id, OrdersDb db) =>
     await db.Orders.Include(o => o.Lines).AsNoTracking().SingleOrDefaultAsync(o => o.Id == id) is { } o
         ? Results.Ok(o.ToDto()) : Results.NotFound());
 
+// Episode 12: the order saga moves an order to Paid or Cancelled.
+app.MapPatch("/orders/{id:int}/status", async (int id, StatusUpdate body, OrdersDb db) =>
+{
+    string[] allowed = ["Paid", "Cancelled", "Shipped", "Refunded"];
+    if (!allowed.Contains(body.Status)) return Results.BadRequest($"Unknown status {body.Status}.");
+    var order = await db.Orders.FindAsync(id);
+    if (order is null) return Results.NotFound();
+    order.Status = body.Status;
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
+
 app.MapGet("/customers/{customerId}/orders", async (string customerId, OrdersDb db) =>
     (await db.Orders.Include(o => o.Lines).AsNoTracking()
         .Where(o => o.CustomerId == customerId).OrderByDescending(o => o.CreatedAtUtc).ToListAsync())
@@ -88,6 +100,8 @@ public class OrderPlacer(OrdersDb db, IHttpClientFactory http, IOrderEvents even
         return (dto, null);
     }
 }
+
+public record StatusUpdate(string Status);
 
 public interface IOrderEvents { Task PublishAsync(OrderPlaced e); }
 
