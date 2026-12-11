@@ -9,7 +9,7 @@ namespace ShopSwift.Web.Services;
 // In Episode 12 this becomes a saga across services, and you'll see why that's harder.
 public class OrderService(ShopDb db, CartService cart, Microsoft.FeatureManagement.IFeatureManager features, ILogger<OrderService> logger)
 {
-    public async Task<Order> PlaceOrderAsync(string cartId, CheckoutRequest request)
+    public async Task<Order> PlaceOrderAsync(string cartId, CheckoutRequest request, string? customerId = null)
     {
         if (string.IsNullOrWhiteSpace(request.CustomerName) || string.IsNullOrWhiteSpace(request.CustomerEmail)
             || string.IsNullOrWhiteSpace(request.ShippingAddress))
@@ -24,7 +24,8 @@ public class OrderService(ShopDb db, CartService cart, Microsoft.FeatureManageme
         {
             CustomerName = request.CustomerName.Trim(),
             CustomerEmail = request.CustomerEmail.Trim(),
-            ShippingAddress = request.ShippingAddress.Trim()
+            ShippingAddress = request.ShippingAddress.Trim(),
+            CustomerId = customerId
         };
 
         // Feature flag from App Configuration (Episode 5): 10% off while the festive sale is on.
@@ -54,6 +55,12 @@ public class OrderService(ShopDb db, CartService cart, Microsoft.FeatureManageme
         logger.LogInformation("Order {OrderId} placed: {Lines} lines, total {Total}", order.Id, order.Lines.Count, order.Total);
         return order;
     }
+
+    public Task<List<Order>> ForCustomerAsync(string customerId) =>
+        db.Orders.Include(o => o.Lines).AsNoTracking()
+            .Where(o => o.CustomerId == customerId)
+            .OrderByDescending(o => o.CreatedAtUtc)
+            .ToListAsync();
 
     public Task<Order?> GetAsync(int id) =>
         db.Orders.Include(o => o.Lines).AsNoTracking().SingleOrDefaultAsync(o => o.Id == id);

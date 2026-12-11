@@ -4,6 +4,8 @@ using ShopSwift.Web.Data;
 using ShopSwift.Web.Models;
 using ShopSwift.Web.Services;
 using Microsoft.FeatureManagement;
+using Microsoft.Identity.Web;
+using Microsoft.Identity.Web.UI;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +62,22 @@ builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<CartIdProvider>();
 
+// Episode 6: customer sign-in with Microsoft Entra External ID (free for the first 50,000 monthly users).
+// Customers sign up with email + one-time code; we never store a password.
+var authEnabled = builder.Configuration["AzureAd:ClientId"] is { Length: > 0 };
+if (authEnabled)
+{
+    builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectDefaults.AuthenticationScheme)
+        .AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"));
+    builder.Services.AddControllersWithViews().AddMicrosoftIdentityUI();
+}
+else
+{
+    builder.Services.AddAuthentication();
+}
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
+
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddHealthChecks();
 
@@ -80,7 +98,10 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 if (builder.Configuration["AppConfig:Endpoint"] is { Length: > 0 }) app.UseAzureAppConfiguration();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
+if (authEnabled) app.MapControllers();   // /MicrosoftIdentity/Account/SignIn and SignOut
 app.MapStaticAssets();
 
 // A tiny public API. Later the Catalog service takes it over (Episode 8).

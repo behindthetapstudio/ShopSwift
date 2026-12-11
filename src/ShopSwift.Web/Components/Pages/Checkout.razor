@@ -2,6 +2,7 @@
 @inject OrderService Orders
 @inject CartIdProvider CartId
 @inject NavigationManager Nav
+@inject AuthenticationStateProvider Auth
 
 <PageTitle>Checkout · ShopSwift</PageTitle>
 <h1>Checkout</h1>
@@ -22,13 +23,28 @@
     private string? error;
     private bool busy;
 
+    private string? customerId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Signed in? Pre-fill name and email from the sign-in token and link the order to the account.
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            customerId = user.FindFirst("http://schemas.microsoft.com/identity/claims/objectidentifier")?.Value
+                         ?? user.FindFirst("oid")?.Value;
+            form.Name = user.FindFirst("name")?.Value ?? form.Name;
+            form.Email = user.FindFirst("emails")?.Value ?? user.FindFirst("preferred_username")?.Value ?? form.Email;
+        }
+    }
+
     private async Task PlaceOrder()
     {
         busy = true; error = null;
         try
         {
             var order = await Orders.PlaceOrderAsync(await CartId.GetAsync(),
-                new CheckoutRequest(form.Name, form.Email, form.Address));
+                new CheckoutRequest(form.Name, form.Email, form.Address), customerId);
             Nav.NavigateTo($"/order/{order.Id}");
         }
         catch (InvalidOperationException ex) { error = ex.Message; }

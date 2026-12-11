@@ -29,6 +29,7 @@ public class Order
     public int Id { get; set; }
     public required string CustomerName { get; set; }
     public required string CustomerEmail { get; set; }
+    public string? CustomerId { get; set; }          // Entra External ID object id when signed in (Episode 6)
     public required string ShippingAddress { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Placed;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;

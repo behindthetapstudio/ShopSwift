@@ -1,0 +1,32 @@
+@page "/orders"
+@attribute [Authorize]
+@inject OrderService Orders
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>My orders · ShopSwift</PageTitle>
+<h1>My orders</h1>
+
+@if (orders is null) { <p>Loading…</p> }
+else if (orders.Count == 0) { <p>No orders yet. <a href="/">Start shopping</a></p> }
+else
+{
+    <table class="lines">
+        <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr></thead>
+        <tbody>
+        @foreach (var o in orders)
+        {
+            <tr><td><a href="/order/@o.Id">#@o.Id</a></td><td>@o.CreatedAtUtc.ToLocalTime().ToString("d MMM yyyy")</td><td>@o.Status</td><td>₹@o.Total.ToString("N0")</td></tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Order>? orders;
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        var id = user.FindFirst("http://schemas.microsoft.com/identity/claims/objectidentifier")?.Value ?? user.FindFirst("oid")?.Value;
+        orders = id is null ? [] : await Orders.ForCustomerAsync(id);
+    }
+}

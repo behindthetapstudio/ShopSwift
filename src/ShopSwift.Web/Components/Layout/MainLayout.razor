@@ -6,6 +6,16 @@
         <a href="/">Shop</a>
         <a href="/cart">Cart</a>
         <a href="/admin/products">Admin</a>
+        <AuthorizeView>
+            <Authorized>
+                <a href="/orders">My orders</a>
+                <span class="muted">Hi, @context.User.Identity?.Name</span>
+                <a href="MicrosoftIdentity/Account/SignOut">Sign out</a>
+            </Authorized>
+            <NotAuthorized>
+                <a href="MicrosoftIdentity/Account/SignIn">Sign in</a>
+            </NotAuthorized>
+        </AuthorizeView>
     </nav>
 </header>
 
