@@ -16,6 +16,7 @@
     <PackageReference Include="Microsoft.Azure.AppConfiguration.AspNetCore" Version="8.1.0" />
     <PackageReference Include="Microsoft.FeatureManagement.AspNetCore" Version="4.0.0" />
     <PackageReference Include="Microsoft.Identity.Web" Version="3.8.2" />
+    <PackageReference Include="Microsoft.Azure.Cosmos" Version="3.47.0" />
     <PackageReference Include="Microsoft.Identity.Web.UI" Version="3.8.2" />
   </ItemGroup>
 

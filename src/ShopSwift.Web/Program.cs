@@ -61,7 +61,17 @@ builder.Services.AddSingleton<ImageService>();
 // Episode 8: products and orders now live in their own services.
 builder.Services.AddHttpClient<CatalogClient>(c => c.BaseAddress = new Uri(builder.Configuration["Services:Catalog"] ?? "http://localhost:5201"));
 builder.Services.AddHttpClient<OrdersClient>(c => c.BaseAddress = new Uri(builder.Configuration["Services:Orders"] ?? "http://localhost:5202"));
-builder.Services.AddScoped<ICartStore, CartService>();
+// Episode 9: the cart moves to Cosmos DB when Cosmos:Endpoint is set; otherwise it stays in the local database.
+if (builder.Configuration["Cosmos:Endpoint"] is { Length: > 0 } cosmosEndpoint)
+{
+    builder.Services.AddSingleton(_ => new Microsoft.Azure.Cosmos.CosmosClient(cosmosEndpoint, new Azure.Identity.DefaultAzureCredential(),
+        new Microsoft.Azure.Cosmos.CosmosClientOptions { UseSystemTextJsonSerializerWithOptions = new(System.Text.Json.JsonSerializerDefaults.Web) }));
+    builder.Services.AddScoped<ICartStore, CosmosCartStore>();
+}
+else
+{
+    builder.Services.AddScoped<ICartStore, CartService>();
+}
 builder.Services.AddScoped<CheckoutService>();
 builder.Services.AddScoped<CartIdProvider>();
 
