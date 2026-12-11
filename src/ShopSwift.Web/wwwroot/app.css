@@ -1,0 +1,30 @@
+:root { --blue:#2563eb; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#f8fafc; }
+.topbar { display:flex; justify-content:space-between; align-items:center; padding:14px 28px; background:#fff; border-bottom:1px solid var(--line); }
+.brand { font-weight:800; font-size:22px; color:var(--blue); text-decoration:none; }
+.topbar nav a { margin-left:18px; color:var(--ink); text-decoration:none; font-weight:600; }
+.page { max-width:1100px; margin:0 auto; padding:24px; }
+.filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+.chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 14px; cursor:pointer; }
+.chip.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px; text-decoration:none; color:inherit; }
+.card img, .detail img { width:100%; border-radius:10px; aspect-ratio:4/3; object-fit:cover; background:#eef2f7; }
+.name { font-weight:700; margin-top:8px; }
+.price { color:var(--blue); font-weight:800; }
+.price.big { font-size:28px; }
+.out { color:#b91c1c; font-size:13px; }
+.muted { color:var(--muted); }
+.detail { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+.primary { display:inline-block; background:var(--blue); color:#fff; border:none; border-radius:10px; padding:12px 20px; font-weight:700; text-decoration:none; cursor:pointer; }
+.primary:disabled { opacity:.5; }
+.note { margin-top:12px; color:#166534; }
+.note.error, .validation-message { color:#b91c1c; }
+.lines { width:100%; border-collapse:collapse; background:#fff; }
+.lines th, .lines td { padding:10px; border-bottom:1px solid var(--line); text-align:left; }
+.total { font-size:20px; font-weight:800; }
+label { display:block; margin:12px 0; font-weight:600; }
+input, textarea { display:block; width:100%; max-width:480px; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+.foot { text-align:center; color:var(--muted); padding:30px; font-size:13px; }
+#blazor-error-ui { display:none; position:fixed; bottom:0; left:0; right:0; background:#fef3c7; padding:10px 20px; }

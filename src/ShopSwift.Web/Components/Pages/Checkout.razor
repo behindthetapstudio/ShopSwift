@@ -1,0 +1,44 @@
+@page "/checkout"
+@inject OrderService Orders
+@inject CartIdProvider CartId
+@inject NavigationManager Nav
+
+<PageTitle>Checkout · ShopSwift</PageTitle>
+<h1>Checkout</h1>
+
+<EditForm Model="form" OnValidSubmit="PlaceOrder" FormName="checkout">
+    <DataAnnotationsValidator />
+    <label>Name <InputText @bind-Value="form.Name" /></label>
+    <label>Email <InputText @bind-Value="form.Email" type="email" /></label>
+    <label>Shipping address <InputTextArea @bind-Value="form.Address" /></label>
+    <ValidationSummary />
+    <button class="primary" type="submit" disabled="@busy">Place order (demo, no payment)</button>
+</EditForm>
+
+@if (error is not null) { <p class="note error">@error</p> }
+
+@code {
+    private CheckoutForm form = new();
+    private string? error;
+    private bool busy;
+
+    private async Task PlaceOrder()
+    {
+        busy = true; error = null;
+        try
+        {
+            var order = await Orders.PlaceOrderAsync(await CartId.GetAsync(),
+                new CheckoutRequest(form.Name, form.Email, form.Address));
+            Nav.NavigateTo($"/order/{order.Id}");
+        }
+        catch (InvalidOperationException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    private class CheckoutForm
+    {
+        [System.ComponentModel.DataAnnotations.Required] public string Name { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.EmailAddress] public string Email { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required] public string Address { get; set; } = "";
+    }
+}

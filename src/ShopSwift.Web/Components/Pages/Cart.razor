@@ -1,0 +1,59 @@
+@page "/cart"
+@inject CartService Cart
+@inject CartIdProvider CartId
+
+<PageTitle>Your cart · ShopSwift</PageTitle>
+<h1>Your cart</h1>
+
+@if (items is null)
+{
+    <p>Loading…</p>
+}
+else if (items.Count == 0)
+{
+    <p>Your cart is empty. <a href="/">Keep shopping</a></p>
+}
+else
+{
+    <table class="lines">
+        <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
+        <tbody>
+        @foreach (var i in items)
+        {
+            <tr>
+                <td>@i.Product!.Name</td>
+                <td>₹@i.Product.Price.ToString("N0")</td>
+                <td>
+                    <button @onclick="() => Change(i, -1)">−</button>
+                    @i.Quantity
+                    <button @onclick="() => Change(i, +1)">+</button>
+                </td>
+                <td>₹@((i.Product.Price * i.Quantity).ToString("N0"))</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <p class="total">Total: ₹@items.Sum(i => i.Product!.Price * i.Quantity).ToString("N0")</p>
+    <a class="primary" href="/checkout">Checkout</a>
+}
+
+@code {
+    private List<CartItem>? items;
+    private string? cartId;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        cartId = await CartId.GetAsync();
+        await Load();
+        StateHasChanged();
+    }
+
+    private async Task Load() => items = await Cart.GetItemsAsync(cartId!);
+
+    private async Task Change(CartItem item, int delta)
+    {
+        await Cart.SetQuantityAsync(cartId!, item.ProductId, item.Quantity + delta);
+        await Load();
+    }
+}

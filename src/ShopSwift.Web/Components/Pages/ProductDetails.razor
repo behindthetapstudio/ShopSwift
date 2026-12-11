@@ -1,0 +1,47 @@
+@page "/product/{Id:int}"
+@inject ShopDb Db
+@inject CartService Cart
+@inject CartIdProvider CartId
+
+@if (product is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <PageTitle>@product.Name · ShopSwift</PageTitle>
+    <div class="detail">
+        <img src="@product.ImageUrl" alt="@product.Name" />
+        <div>
+            <h1>@product.Name</h1>
+            <p class="muted">@product.Category</p>
+            <p>@product.Description</p>
+            <p class="price big">₹@product.Price.ToString("N0")</p>
+            <p class="muted">@product.Stock in stock</p>
+            <button class="primary" disabled="@(product.Stock == 0)" @onclick="AddToCart">Add to cart</button>
+            @if (message is not null) { <p class="note">@message</p> }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Product? product;
+    private string? message;
+
+    protected override async Task OnParametersSetAsync() =>
+        product = await Db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == Id);
+
+    private async Task AddToCart()
+    {
+        try
+        {
+            await Cart.AddAsync(await CartId.GetAsync(), Id);
+            message = "Added to your cart.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            message = ex.Message;
+        }
+    }
+}

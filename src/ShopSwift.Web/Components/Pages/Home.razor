@@ -1,0 +1,45 @@
+@page "/"
+@inject ShopDb Db
+
+<PageTitle>ShopSwift</PageTitle>
+
+<h1>Today's picks</h1>
+
+<div class="filters">
+    <button class="@(category is null ? "chip on" : "chip")" @onclick="() => category = null">All</button>
+    @foreach (var c in categories)
+    {
+        <button class="@(category == c ? "chip on" : "chip")" @onclick="() => category = c">@c</button>
+    }
+</div>
+
+@if (products is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <div class="grid">
+        @foreach (var p in products.Where(p => category is null || p.Category == category))
+        {
+            <a class="card" href="/product/@p.Id">
+                <img src="@p.ImageUrl" alt="@p.Name" />
+                <div class="name">@p.Name</div>
+                <div class="price">₹@p.Price.ToString("N0")</div>
+                @if (p.Stock == 0) { <div class="out">Out of stock</div> }
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private List<Product>? products;
+    private List<string> categories = [];
+    private string? category;
+
+    protected override async Task OnInitializedAsync()
+    {
+        products = await Db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync();
+        categories = products.Select(p => p.Category).Distinct().Order().ToList();
+    }
+}
