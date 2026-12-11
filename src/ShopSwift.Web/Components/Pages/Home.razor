@@ -10,6 +10,12 @@
 }
 <h1>Today's picks</h1>
 
+<form class="search" @onsubmit="Search">
+    <input @bind="query" placeholder="Search products, e.g. ear buds, chai, backpack" />
+    <button class="primary" type="submit">Search</button>
+    @if (searching) { <button type="button" @onclick="ClearSearch">Clear</button> }
+</form>
+
 <div class="filters">
     <button class="@(category is null ? "chip on" : "chip")" @onclick="() => category = null">All</button>
     @foreach (var c in categories)
@@ -39,6 +45,21 @@ else
     private List<string> categories = [];
     private string? category;
     private bool festive;
+    private string query = "";
+    private bool searching;
+
+    private async Task Search()
+    {
+        if (string.IsNullOrWhiteSpace(query)) { await ClearSearch(); return; }
+        products = await Catalog.SearchAsync(query);
+        searching = true; category = null;
+    }
+
+    private async Task ClearSearch()
+    {
+        query = ""; searching = false;
+        products = await Catalog.GetProductsAsync();
+    }
 
     protected override async Task OnInitializedAsync()
     {

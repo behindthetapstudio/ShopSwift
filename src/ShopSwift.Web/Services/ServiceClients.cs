@@ -17,6 +17,9 @@ public class CatalogClient(HttpClient http)
         return res.StatusCode == HttpStatusCode.NotFound ? null : await res.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ProductDto>();
     }
 
+    public async Task<List<ProductDto>> SearchAsync(string q) =>
+        await http.GetFromJsonAsync<List<ProductDto>>($"/search?q={Uri.EscapeDataString(q)}") ?? [];
+
     public async Task SetImageAsync(int id, string url) =>
         (await http.PutAsJsonAsync($"/products/{id}/image", new { imageUrl = url })).EnsureSuccessStatusCode();
 }

@@ -11,6 +11,7 @@ builder.Services.AddDbContext<CatalogDb>(o =>
     if (cs.StartsWith("Host=")) o.UseNpgsql(cs); else o.UseSqlite(cs);
 });
 builder.Services.AddHealthChecks();
+builder.Services.AddSingleton<ProductSearch>();   // Episode 14
 
 var app = builder.Build();
 
@@ -63,6 +64,11 @@ products.MapPost("/reserve", async (List<StockLine> lines, CatalogDb db) =>
     await tx.CommitAsync();
     return Results.Ok(reserved);
 });
+
+// Episode 14: full-text search. Azure AI Search when configured, a simple LIKE query otherwise.
+app.MapGet("/search", async (string q, ProductSearch search, CatalogDb db) => await search.SearchAsync(q, db));
+app.MapPost("/search/reindex", async (ProductSearch search, CatalogDb db) =>
+    Results.Ok(new { indexed = await search.ReindexAsync(db) }));
 
 // Give stock back (used when an order is cancelled; Episode 12 makes this a saga step).
 products.MapPost("/release", async (List<StockLine> lines, CatalogDb db) =>
