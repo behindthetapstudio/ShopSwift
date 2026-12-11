@@ -1,5 +1,5 @@
 @page "/product/{Id:int}"
-@inject ShopDb Db
+@inject IDbContextFactory<ShopDb> DbFactory
 @inject CartService Cart
 @inject CartIdProvider CartId
 
@@ -29,8 +29,11 @@ else
     private Product? product;
     private string? message;
 
-    protected override async Task OnParametersSetAsync() =>
-        product = await Db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == Id);
+    protected override async Task OnParametersSetAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        product = await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == Id);
+    }
 
     private async Task AddToCart()
     {

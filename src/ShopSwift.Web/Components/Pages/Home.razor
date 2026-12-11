@@ -1,5 +1,5 @@
 @page "/"
-@inject ShopDb Db
+@inject IDbContextFactory<ShopDb> DbFactory
 
 <PageTitle>ShopSwift</PageTitle>
 
@@ -39,7 +39,8 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        products = await Db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync();
+        await using var db = await DbFactory.CreateDbContextAsync();
+        products = await db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync();
         categories = products.Select(p => p.Category).Distinct().Order().ToList();
     }
 }

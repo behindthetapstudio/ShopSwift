@@ -8,8 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Episode 1 used a SQLite file. Episode 2 adds Azure SQL Database: same code, different provider,
 // chosen by configuration. Locally you keep SQLite; in Azure the app setting Database__Provider = SqlServer.
-// A DbContextFactory (not a single scoped DbContext) because Blazor Server keeps one scope per browser tab,
-// and two quick clicks would otherwise share one DbContext at the same time.
+// A DbContextFactory lets pages create a short-lived DbContext per query. Blazor Server keeps one scope per
+// browser tab for a long time, so a single shared DbContext there can be hit by two operations at once.
 var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
 var shopConnection = builder.Configuration.GetConnectionString("Shop") ?? "Data Source=shopswift.db";
 builder.Services.AddDbContextFactory<ShopDb>(o =>
