@@ -16,7 +16,7 @@ public class Thumbnails(BlobServiceClient blobs, ILogger<Thumbnails> logger)
     [Function(nameof(MakeThumbnail))]
     public async Task MakeThumbnail([EventGridTrigger] EventGridEvent e)
     {
-        var data = e.Data.ToObjectFromJson<BlobCreatedData>();
+        var data = e.Data.ToObjectFromJson<BlobCreatedData>(new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));   // the event says "url", our record says Url
         var uri = new BlobUriBuilder(new Uri(data.Url));
         if (uri.BlobContainerName != "products" || uri.BlobName.Contains("/thumb-")) return;   // ignore our own output
 

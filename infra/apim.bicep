@@ -25,13 +25,13 @@ resource catalogGet 'Microsoft.ApiManagement/service/apis/operations@2024-05-01'
   properties: { displayName: 'List products', method: 'GET', urlTemplate: '/products' }
 }
 
-// Public reads are fine, but no one should hammer them: 60 calls per minute per caller IP.
+// Public reads: open to the browser (CORS). No key needed.
 resource catalogPolicy 'Microsoft.ApiManagement/service/apis/policies@2024-05-01' = {
   parent: catalogApi
   name: 'policy'
   properties: {
     format: 'xml'
-    value: '<policies><inbound><base /><rate-limit-by-key calls="60" renewal-period="60" counter-key="@(context.Request.IpAddress)" /><cors><allowed-origins><origin>*</origin></allowed-origins><allowed-methods><method>GET</method></allowed-methods></cors></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
+    value: '<policies><inbound><base /><cors><allowed-origins><origin>*</origin></allowed-origins><allowed-methods><method>GET</method></allowed-methods></cors></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
   }
 }
 
@@ -46,5 +46,23 @@ resource ordersAll 'Microsoft.ApiManagement/service/apis/operations@2024-05-01' 
   name: 'all-${toLower(m)}'
   properties: { displayName: '${m} anything', method: m, urlTemplate: '/*' }
 }]
+
+// Callers of the Orders API need a key, and each key gets 10 calls a minute.
+// (Consumption tier supports rate-limit per subscription key; rate-limit-by-key needs a dedicated tier.)
+resource ordersPolicy 'Microsoft.ApiManagement/service/apis/policies@2024-05-01' = {
+  parent: ordersApi
+  name: 'policy'
+  properties: {
+    format: 'xml'
+    value: '<policies><inbound><base /><rate-limit calls="10" renewal-period="60" /></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
+  }
+}
+
+// One key for the ShopSwift web app, scoped to the Orders API only.
+resource webKey 'Microsoft.ApiManagement/service/subscriptions@2024-05-01' = {
+  parent: apim
+  name: 'shop-web'
+  properties: { displayName: 'ShopSwift web', scope: ordersApi.id, state: 'active' }
+}
 
 output gateway string = apim.properties.gatewayUrl

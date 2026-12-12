@@ -64,17 +64,20 @@ compute)
   az webapp deployment slot create -g $RG -n $WEB --slot staging --configuration-source $WEB -o none && ok "$WEB/staging slot"
   az webapp identity assign -g $RG -n $WEB --slot staging -o none
   CONN=$(az monitor app-insights component show -g $RG -a $AI --query connectionString -o tsv)
+  # Slow first boots on a shared S1: give containers 20 minutes, keep SQLite files in the writable /home folder
+  for a in $WEB $CAT $ORD; do az webapp config appsettings set -g $RG -n $a -o none --settings WEBSITES_CONTAINER_START_TIME_LIMIT=1200 WEBSITES_PORT=8080; done
+  az webapp config appsettings set -g $RG -n $WEB --slot staging -o none --settings WEBSITES_CONTAINER_START_TIME_LIMIT=1200 WEBSITES_PORT=8080
   az webapp config set -g $RG -n $WEB --web-sockets-enabled true --always-on true -o none
   az webapp config set -g $RG -n $WEB --slot staging --web-sockets-enabled true -o none
   az webapp config appsettings set -g $RG -n $CAT -o none --settings APPLICATIONINSIGHTS_CONNECTION_STRING="$CONN" \
-        Search__Endpoint=https://$SRCH.search.windows.net
+        Search__Endpoint=https://$SRCH.search.windows.net "ConnectionStrings__Catalog=Data Source=/home/catalog.db"
   az webapp config appsettings set -g $RG -n $ORD -o none --settings APPLICATIONINSIGHTS_CONNECTION_STRING="$CONN" \
      "ConnectionStrings__Orders=Server=$SQL.database.windows.net;Database=orders;Authentication=Active Directory Default;Encrypt=True" \
      Services__Catalog=https://$CAT.azurewebsites.net ServiceBus__Namespace=$SB.servicebus.windows.net
   for s in "" "--slot staging"; do
   az webapp config appsettings set -g $RG -n $WEB $s -o none --settings APPLICATIONINSIGHTS_CONNECTION_STRING="$CONN" \
      KeyVault__Uri=https://$KV.vault.azure.net/ AppConfig__Endpoint=https://$AC.azconfig.io \
-     Cosmos__Endpoint=https://$COS.documents.azure.com:443/ Storage__BlobUrl=https://$ST.blob.core.windows.net \
+     Cosmos__Endpoint=https://$COS.documents.azure.com:443/ "ConnectionStrings__Shop=Data Source=/home/shopswift.db" Storage__BlobUrl=https://$ST.blob.core.windows.net \
      Services__Catalog=https://$CAT.azurewebsites.net Services__Orders=https://$ORD.azurewebsites.net
   done; ok "app settings: endpoints only, no secrets" ;;
 roles)
@@ -116,10 +119,10 @@ deploy)
   for p in Catalog.Api:$CAT Orders.Api:$ORD; do
     d=${p%%:*}; a=${p##*:}
     dotnet publish src/ShopSwift.$d -c Release -o /tmp/pub/$d --nologo -v q && (cd /tmp/pub/$d && zip -qr /tmp/pub/$d.zip .)
-    az webapp deploy -g $RG -n $a --src-path /tmp/pub/$d.zip --type zip -o none && ok "$a deployed"
+    az webapp deploy -g $RG -n $a --src-path /tmp/pub/$d.zip --type zip --async true -o none && ok "$a deployed"
   done
   dotnet publish src/ShopSwift.Web -c Release -o /tmp/pub/Web --nologo -v q && (cd /tmp/pub/Web && zip -qr /tmp/pub/Web.zip .)
-  az webapp deploy -g $RG -n $WEB --slot staging --src-path /tmp/pub/Web.zip --type zip -o none && ok "web → staging slot" ;;
+  az webapp deploy -g $RG -n $WEB --slot staging --src-path /tmp/pub/Web.zip --type zip --async true -o none && ok "web → staging slot" ;;
 smoke)
   say "Smoke test the staging slot, then swap"
   for i in $(seq 30); do curl -fs https://$WEB-staging.azurewebsites.net/health && break; sleep 5; done; echo
@@ -154,11 +157,13 @@ events)
 gateway)
   say "API Management (Consumption)"
   az deployment group create -g $RG -f infra/apim.bicep -p apimName=$APIM publisherEmail=admin@shopswift.example \
-     catalogUrl=https://$CAT.azurewebsites.net ordersUrl=https://$ORD.azurewebsites.net -o none && ok "$APIM"
+     catalogUrl=https://$CAT.azurewebsites.net ordersUrl=https://$ORD.azurewebsites.net -o none 2>/tmp/apim.err && ok "$APIM" || echo "✖ deployment failed (details in /tmp/apim.err)"
   GW=https://$APIM.azure-api.net
-  curl -s -o /dev/null -w "GET /catalog/products → %{http_code}\n" $GW/catalog/products
-  curl -s -o /dev/null -w "GET /orders/orders/1 (no key) → %{http_code}\n" $GW/orders/orders/1
-  printf 'Rate limit test: '; for i in $(seq 70); do curl -s -o /dev/null -w '%{http_code} ' $GW/catalog/products; done | tr ' ' '\n' | sort | uniq -c | tr '\n' ' '; echo ;;
+  KEY=$(az rest --method post --uri "$(az group show -n $RG --query id -o tsv)/providers/Microsoft.ApiManagement/service/$APIM/subscriptions/shop-web/listSecrets?api-version=2024-05-01" --query primaryKey -o tsv)
+  curl -s -o /dev/null -w "GET /catalog/products          → %{http_code}\n" $GW/catalog/products
+  curl -s -o /dev/null -w "GET /orders/health (no key)    → %{http_code}\n" $GW/orders/health
+  curl -s -o /dev/null -w "GET /orders/health (with key)  → %{http_code}\n" -H "Ocp-Apim-Subscription-Key: $KEY" $GW/orders/health
+  printf 'Rate limit, 15 calls with key: '; for i in $(seq 15); do curl -s -o /dev/null -w '%{http_code} ' -H "Ocp-Apim-Subscription-Key: $KEY" $GW/orders/health; done | tr ' ' '\n' | sort | uniq -c | tr '\n' ' '; echo ;;
 admin)
   say "Static Web App: admin stock page"
   az staticwebapp create -g $RG -n $SWA -l eastasia --sku Free -o none && ok "$SWA"
