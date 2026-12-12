@@ -1,6 +1,7 @@
 using Azure.Messaging.EventGrid;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
+using Azure.Storage.Blobs.Specialized;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
@@ -26,7 +27,7 @@ public class Thumbnails(BlobServiceClient blobs, ILogger<Thumbnails> logger)
 
         var width = Math.Min(400, original.Width);
         var height = (int)(original.Height * (width / (double)original.Width));
-        using var resized = original.Resize(new SKImageInfo(width, height), SKFilterQuality.Medium);
+        using var resized = original.Resize(new SKImageInfo(width, height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
         using var jpg = SKImage.FromBitmap(resized).Encode(SKEncodedImageFormat.Jpeg, 80);
 
         var folder = Path.GetDirectoryName(uri.BlobName)!.Replace('\\', '/');

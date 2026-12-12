@@ -1,5 +1,5 @@
 @page "/checkout"
-@inject CheckoutService Checkout
+@inject CheckoutService Checkouts
 @inject CartIdProvider CartId
 @inject NavigationManager Nav
 @inject AuthenticationStateProvider Auth
@@ -41,7 +41,7 @@
     private async Task PlaceOrder()
     {
         busy = true; error = null;
-        var (order, problem) = await Checkout.CheckoutAsync(await CartId.GetAsync(),
+        var (order, problem) = await Checkouts.CheckoutAsync(await CartId.GetAsync(),
             new CheckoutRequest(form.Name, form.Email, form.Address), customerId);
         busy = false;
         if (order is not null) Nav.NavigateTo($"/order/{order.Id}");

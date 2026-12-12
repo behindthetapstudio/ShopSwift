@@ -1,5 +1,5 @@
 @page "/cart"
-@inject ICartStore Cart
+@inject ICartStore Carts
 @inject CartIdProvider CartId
 
 <PageTitle>Your cart · ShopSwift</PageTitle>
@@ -35,13 +35,13 @@ else
     {
         if (!firstRender) return;
         cartId = await CartId.GetAsync();
-        lines = await Cart.GetLinesAsync(cartId);
+        lines = await Carts.GetLinesAsync(cartId);
         StateHasChanged();
     }
 
     private async Task Change(CartLine l, int delta)
     {
-        await Cart.SetQuantityAsync(cartId!, l.Product.Id, l.Quantity + delta);
-        lines = await Cart.GetLinesAsync(cartId!);
+        await Carts.SetQuantityAsync(cartId!, l.Product.Id, l.Quantity + delta);
+        lines = await Carts.GetLinesAsync(cartId!);
     }
 }
