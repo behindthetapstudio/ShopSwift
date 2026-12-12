@@ -1,6 +1,6 @@
 #!/bin/bash
 # ShopSwift end to end on Azure, step by step:  ./scripts/azure-live.sh <step>
-# Steps: rg data secrets messaging search compute roles dbusers deploy functions events gateway admin aks info delete
+# Steps: rg data nosql secrets (pg) messaging search compute roles dbusers deploy functions events gateway admin aks info delete
 # Every name gets a random suffix (saved in .live.env) so you can run the steps one at a time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 source .live.env
 LOC=${LOC:-centralindia}; RG=rg-shopswift-live
 WEB=app-ss-web-$SUF; CAT=app-ss-catalog-$SUF; ORD=app-ss-orders-$SUF; FN=func-ss-$SUF
-SQL=sql-ss-$SUF; PG=psql-ss-$SUF; COS=cosmos-ss-$SUF; ST=stss$SUF; KV=kv-ss-$SUF; AC=appcs-ss-$SUF
+SQL=sql-ss-$SUF; PG=pg-shopswift-$SUF; COS=cosmos-ss-$SUF; ST=stss$SUF; KV=kv-ss-$SUF; AC=appcs-ss-$SUF
 SB=sbns-ss-$SUF; SRCH=srch-ss-$SUF; APIM=apim-ss-$SUF; SWA=swa-ss-$SUF; AI=appi-ss-$SUF
 say() { printf '\n\e[1;36m▶ %s\e[0m\n' "$*"; }
 ok()  { printf '\e[32m✔ %s\e[0m\n' "$*"; }
@@ -30,11 +30,8 @@ data)
   az sql server firewall-rule create -g $RG -s $SQL -n AllowAzure --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0 -o none
   az sql db create -g $RG -s $SQL -n orders -e GeneralPurpose -f Gen5 -c 2 --compute-model Serverless \
      --use-free-limit --free-limit-exhaustion-behavior AutoPause -o none && ok "database 'orders' (free limit, auto-pause)"
-  say "PostgreSQL Flexible Server (B1ms) for Catalog"
-  az postgres flexible-server create -g $RG -n $PG -l $LOC --tier Burstable --sku-name Standard_B1ms --storage-size 32 \
-     --version 16 --microsoft-entra-auth Enabled --password-auth Disabled --public-access 0.0.0.0 --yes -o none && ok "$PG"
-  az postgres flexible-server microsoft-entra-admin create -g $RG -s $PG -u "ShopSwift admin" -i $(me) -t User -o none
-  az postgres flexible-server db create -g $RG -s $PG -d catalog -o none && ok "database 'catalog'"
+  ;;
+nosql)
   say "Cosmos DB (free tier) for carts"
   az cosmosdb create -g $RG -n $COS --enable-free-tier true --locations regionName=$LOC -o none && ok "$COS (free tier)"
   az cosmosdb sql database create -g $RG -a $COS -n shopswift --throughput 400 -o none
@@ -70,8 +67,7 @@ compute)
   az webapp config set -g $RG -n $WEB --web-sockets-enabled true --always-on true -o none
   az webapp config set -g $RG -n $WEB --slot staging --web-sockets-enabled true -o none
   az webapp config appsettings set -g $RG -n $CAT -o none --settings APPLICATIONINSIGHTS_CONNECTION_STRING="$CONN" \
-     "ConnectionStrings__Catalog=Host=$PG.postgres.database.azure.com;Database=catalog;Username=$CAT;Ssl Mode=Require" \
-     Search__Endpoint=https://$SRCH.search.windows.net
+        Search__Endpoint=https://$SRCH.search.windows.net
   az webapp config appsettings set -g $RG -n $ORD -o none --settings APPLICATIONINSIGHTS_CONNECTION_STRING="$CONN" \
      "ConnectionStrings__Orders=Server=$SQL.database.windows.net;Database=orders;Authentication=Active Directory Default;Encrypt=True" \
      Services__Catalog=https://$CAT.azurewebsites.net ServiceBus__Namespace=$SB.servicebus.windows.net
@@ -96,14 +92,25 @@ roles)
   role $(pid $CAT) "Search Index Data Contributor" $SID "catalog"; role $(pid $CAT) "Search Service Contributor" $SID "catalog" ;;
 dbusers)
   say "Database users for the managed identities (no passwords)"
+  command -v sqlcmd >/dev/null || { mkdir -p ~/bin; curl -sSL https://github.com/microsoft/go-sqlcmd/releases/latest/download/sqlcmd-linux-amd64.tar.bz2 | tar -xj -C ~/bin; export PATH=~/bin:$PATH; }
   az sql server firewall-rule create -g $RG -s $SQL -n cloudshell --start-ip-address $(curl -s https://api.ipify.org) --end-ip-address $(curl -s https://api.ipify.org) -o none
   sqlcmd -S $SQL.database.windows.net -d orders --authentication-method ActiveDirectoryDefault -Q \
     "CREATE USER [$ORD] FROM EXTERNAL PROVIDER; ALTER ROLE db_owner ADD MEMBER [$ORD];" && ok "SQL user $ORD"
+  ;;
+pg)
+  # Optional: PostgreSQL for Catalog. Free-trial subscriptions often can't create Flexible Server
+  # (SkuNotAvailable in every region we tried); without it Catalog keeps SQLite on the App Service disk.
+  say "PostgreSQL Flexible Server (B1ms) for Catalog"
+  # The CLI's postgres commands crash in this CLI version, so PostgreSQL comes from our Bicep file
+  az deployment group create -g $RG -n postgres -f infra/postgres.bicep -p location=${PGLOC:-southeastasia} serverName=$PG adminObjectId=$(me) \
+     adminName="ShopSwift admin" -o none && ok "$PG (Entra-only auth, admin, database 'catalog')"
   az postgres flexible-server firewall-rule create -g $RG -n $PG -r cloudshell --start-ip-address $(curl -s https://api.ipify.org) -o none
   export PGPASSWORD=$(az account get-access-token --resource-type oss-rdbms --query accessToken -o tsv)
   psql "host=$PG.postgres.database.azure.com dbname=postgres user='ShopSwift admin' sslmode=require" -qc \
     "select * from pgaadauth_create_principal('$CAT', false, false);" -c "GRANT ALL ON DATABASE catalog TO \"$CAT\";" >/dev/null
-  psql "host=$PG.postgres.database.azure.com dbname=catalog user='ShopSwift admin' sslmode=require" -qc "GRANT ALL ON SCHEMA public TO \"$CAT\";" && ok "PostgreSQL role $CAT" ;;
+  psql "host=$PG.postgres.database.azure.com dbname=catalog user='ShopSwift admin' sslmode=require" -qc "GRANT ALL ON SCHEMA public TO \"$CAT\";" && ok "PostgreSQL role $CAT"
+  az webapp config appsettings set -g $RG -n $CAT -o none --settings \
+     "ConnectionStrings__Catalog=Host=$PG.postgres.database.azure.com;Database=catalog;Username=$CAT;Ssl Mode=Require" ;;
 deploy)
   say "Publish and deploy the three services"
   for p in Catalog.Api:$CAT Orders.Api:$ORD; do
