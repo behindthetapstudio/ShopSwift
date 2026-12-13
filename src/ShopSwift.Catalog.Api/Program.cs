@@ -145,7 +145,11 @@ public static class CatalogSeed
             ("Desk Lamp", "Warm LED with three brightness levels.", "Home", 749m, 35),
             ("Clean Code Notebook", "A5 dotted notebook for system design sketches.", "Stationery", 199m, 200)
         ];
-        db.Products.AddRange(items.Select(i => new Product { Name = i.n, Description = i.d, Category = i.c, Price = i.p, Stock = i.s }));
+        // Sample photos ship with the web app (wwwroot/images/products). Photos uploaded on the admin page replace them.
+        db.Products.AddRange(items.Select(i => new Product { Name = i.n, Description = i.d, Category = i.c, Price = i.p, Stock = i.s,
+                                                             ImageUrl = $"/images/products/{Slug(i.n)}.svg" }));
         db.SaveChanges();
     }
+
+    static string Slug(string name) => name.ToLowerInvariant().Replace(' ', '-');
 }

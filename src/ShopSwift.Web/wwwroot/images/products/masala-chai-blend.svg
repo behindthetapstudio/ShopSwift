@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbecd8"/><stop offset="1" stop-color="#f1d3ad"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><ellipse cx="200" cy="262" rx="120" ry="14" fill="#000" opacity=".08"/>
+<path d="M120 70 h100 l10 30 v140 a8 8 0 0 1 -8 8 h-104 a8 8 0 0 1 -8 -8 v-140z" fill="#b5352a"/><path d="M120 70 h100 l10 30 h-120z" fill="#8f2820"/>
+<rect x="124" y="130" width="92" height="70" rx="6" fill="#f4c35a"/><text x="170" y="160" font-family="sans-serif" font-size="17" font-weight="800" text-anchor="middle" fill="#8f2820">MASALA</text><text x="170" y="184" font-family="sans-serif" font-size="17" font-weight="800" text-anchor="middle" fill="#8f2820">CHAI</text>
+<text x="170" y="228" font-family="sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#fbe3c0">250 g</text>
+<path d="M240 180 h80 l-8 62 a10 10 0 0 1 -10 8 h-44 a10 10 0 0 1 -10 -8z" fill="#ffffff"/><path d="M318 192 a16 16 0 0 1 0 32" fill="none" stroke="#fff" stroke-width="8"/>
+<ellipse cx="280" cy="182" rx="38" ry="6" fill="#c48a52"/>
+<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M268 166 q-8 -12 0 -24 q8 -12 0 -22"/><path d="M292 166 q-8 -12 0 -24 q8 -12 0 -22"/></g>
+<g fill="#6b8e3a"><ellipse cx="96" cy="238" rx="12" ry="6" transform="rotate(-25 96 238)"/><ellipse cx="342" cy="250" rx="11" ry="5" transform="rotate(20 342 250)"/></g></svg>

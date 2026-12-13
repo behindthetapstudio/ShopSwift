@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf1e3"/><stop offset="1" stop-color="#f6dfc4"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><ellipse cx="200" cy="262" rx="120" ry="14" fill="#000" opacity=".08"/>
+<path d="M120 240 L130 205 L270 205 L280 240 Z" fill="#b9c3cc"/><path d="M118 240 h164 v8 a6 6 0 0 1 -6 6 h-152 a6 6 0 0 1 -6 -6z" fill="#9aa6b2"/>
+<path d="M135 205 L128 205 L120 240" fill="none"/>
+<path d="M168 110 h64 l-8 130 h-48z" fill="#d5dde4"/><path d="M168 110 h64 l-2 22 h-60z" fill="#e9eef2"/>
+<rect x="164" y="104" width="72" height="10" rx="5" fill="#aeb9c4"/><ellipse cx="200" cy="109" rx="30" ry="4" fill="#6b3f22"/>
+<path d="M186 130 l-2 100" stroke="#fff" stroke-width="5" opacity=".5" stroke-linecap="round"/>
+<g fill="none" stroke="#c9a27e" stroke-width="5" stroke-linecap="round" opacity=".8"><path d="M188 92 q-8 -14 0 -26 q8 -12 0 -24"/><path d="M212 92 q-8 -14 0 -26 q8 -12 0 -24"/></g>
+<rect x="268" y="150" width="58" height="72" rx="8" fill="#c3ccd4"/><rect x="262" y="142" width="70" height="12" rx="6" fill="#a9b4bf"/><circle cx="297" cy="132" r="9" fill="#a9b4bf"/>
+<rect x="74" y="178" width="44" height="58" rx="6" fill="#7a4a2a"/><rect x="74" y="178" width="44" height="14" rx="6" fill="#5e3820"/><text x="96" y="222" font-family="sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#f6dfc4">BEANS</text></svg>
